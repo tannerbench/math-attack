@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Attack 25 Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #0a0a14;
+    --surface: #12121f;
+    --surface2: #1a1a2e;
+    --border: #2a2a4a;
+    --text: #e8e8ff;
+    --text-dim: #8888aa;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --red: #ff4444;
+    --blue: #4488ff;
+    --green: #44cc66;
+    --yellow: #ffcc00;
+    --red-bg: rgba(255,68,68,0.15);
+    --blue-bg: rgba(68,136,255,0.15);
+    --green-bg: rgba(68,204,102,0.15);
+    --yellow-bg: rgba(255,204,0,0.15);
+    --shadow: 0 0 30px rgba(0,212,255,0.1);
+    --r: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    overflow-x: hidden;
+  }
+  body { min-height: 100vh; }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Screens ── */
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; }
+
+  /* ── TOP SCREEN ── */
+  #screen-top { justify-content: center; }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.6rem, 5vw, 3rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-align: center;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--accent) 0%, #7b2ff7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(0,212,255,0.4));
+  }
+  .logo-sub {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 40px;
+    text-transform: uppercase;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+  }
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  input[type=text] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 12px 16px;
+    color: var(--text);
+    font-size: 1rem;
+    font-family: 'Noto Sans JP', sans-serif;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type=text]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.15);
+  }
+  .btn-row { display: flex; gap: 12px; margin-top: 8px; }
+  .btn {
+    flex: 1;
+    padding: 14px 20px;
+    border-radius: var(--r);
+    border: none;
+    cursor: pointer;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+  }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 30px rgba(0,212,255,0.5); }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(0,212,255,0.08); }
+  .btn-danger {
+    background: linear-gradient(135deg, var(--red), #cc2222);
+    color: #fff;
+  }
+  .btn-success {
+    background: linear-gradient(135deg, var(--green), #22aa44);
+    color: #000;
+    font-weight: 700;
+  }
+  .error-msg {
+    background: rgba(255,68,68,0.12);
+    border: 1px solid rgba(255,68,68,0.3);
+    border-radius: var(--r);
+    padding: 10px 14px;
+    color: #ff8888;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── WAITING ROOM ── */
+  #screen-waiting { justify-content: flex-start; padding-top: 30px; }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .passphrase-display {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-align: center;
+    padding: 16px;
+    background: rgba(0,212,255,0.07);
+    border: 1px dashed rgba(0,212,255,0.3);
+    border-radius: var(--r);
+    margin-bottom: 6px;
+  }
+  .passphrase-hint { font-size: 0.75rem; color: var(--text-dim); text-align: center; margin-bottom: 24px; }
+  .player-count {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .player-count span { color: var(--accent); }
+  .player-list { width: 100%; max-width: 420px; margin-bottom: 24px; }
+  .player-slot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin-bottom: 8px;
+    transition: border-color 0.3s;
+  }
+  .player-slot.filled { border-color: var(--border); }
+  .player-slot.empty { opacity: 0.4; border-style: dashed; }
+  .color-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .color-dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .color-dot.blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+  .color-dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .color-dot.yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .player-name-tag { flex: 1; font-size: 0.95rem; }
+  .badge {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .badge-host { background: rgba(255,107,53,0.2); color: var(--accent2); border: 1px solid rgba(255,107,53,0.3); }
+  .badge-you { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .waiting-note {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .dots::after {
+    content: '...';
+    animation: blink 1.2s step-start infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── GAME SCREEN ── */
+  #screen-game { justify-content: flex-start; padding: 12px; }
+  .game-header {
+    width: 100%;
+    max-width: 600px;
+    margin-bottom: 12px;
+  }
+  .turn-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .turn-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+  .turn-player {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .turn-player.red { color: var(--red); }
+  .turn-player.blue { color: var(--blue); }
+  .turn-player.green { color: var(--green); }
+  .turn-player.yellow { color: var(--yellow); }
+  .timer-bar-wrap {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .timer-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--green), var(--accent));
+    transition: width 1s linear, background 1s;
+    width: 100%;
+  }
+  .timer-bar.warn { background: linear-gradient(90deg, var(--red), var(--accent2)); }
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .score-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .score-card.active-turn {
+    border-color: currentColor;
+    box-shadow: 0 0 12px currentColor;
+  }
+  .score-card.red { color: var(--red); }
+  .score-card.blue { color: var(--blue); }
+  .score-card.green { color: var(--green); }
+  .score-card.yellow { color: var(--yellow); }
+  .score-name { font-size: 0.65rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-num { font-family: 'Orbitron', monospace; font-size: 1.2rem; font-weight: 700; }
+
+  /* ── BOARD ── */
+  .board-wrap {
+    width: 100%;
+    max-width: 600px;
+    aspect-ratio: 1;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+  }
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.4s;
+    border: 2px solid transparent;
+    background: var(--surface2);
+    color: var(--text-dim);
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell::before {
+    content: attr(data-num);
+    font-size: 0.6em;
+    opacity: 0.4;
+    position: absolute;
+    top: 4px;
+    left: 6px;
+  }
+  .cell.empty.clickable:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,255,0.4);
+    transform: scale(1.04);
+    background: rgba(0,212,255,0.07);
+    cursor: pointer;
+  }
+  .cell.empty.not-clickable { cursor: not-allowed; opacity: 0.7; }
+  .cell.owned { cursor: default; }
+  .cell.owned.red { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .cell.owned.blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .cell.owned.green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .cell.owned.yellow { background: var(--yellow-bg); border-color: var(--yellow); color: var(--yellow); }
+  .cell.flip-anim {
+    animation: flip 0.5s ease;
+  }
+  @keyframes flip {
+    0% { transform: scaleX(1); }
+    50% { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 480px;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform:scale(0.92) translateY(10px); } to { opacity:1; transform:none; } }
+  .modal-category {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .modal-prompt {
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    line-height: 1.7;
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .option-btn {
+    padding: 14px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s, transform 0.1s;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+  .option-btn:active:not(:disabled) { transform: scale(0.97); }
+  .option-btn.correct { background: rgba(68,204,102,0.2); border-color: var(--green); color: var(--green); }
+  .option-btn.wrong { background: rgba(255,68,68,0.2); border-color: var(--red); color: var(--red); }
+  .option-btn:disabled { cursor: not-allowed; }
+  .modal-timer {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .modal-timer.warn { color: var(--red); animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from{opacity:1} to{opacity:0.4} }
+  .modal-feedback {
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 10px;
+    border-radius: var(--r);
+    display: none;
+  }
+  .modal-feedback.show { display: block; }
+  .modal-feedback.correct { color: var(--green); background: rgba(68,204,102,0.1); }
+  .modal-feedback.wrong { color: var(--red); background: rgba(255,68,68,0.1); }
+  .modal-watching {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+
+  /* ── RESULT SCREEN ── */
+  #screen-result { justify-content: center; }
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.6rem, 5vw, 2.5rem);
+    font-weight: 900;
+    text-align: center;
+    margin-bottom: 8px;
+    color: var(--accent);
+    filter: drop-shadow(0 0 20px rgba(0,212,255,0.4));
+  }
+  .result-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-align: center;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+  .result-list { width: 100%; max-width: 420px; margin-bottom: 28px; }
+  .result-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-item::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px;
+  }
+  .result-item.red::before { background: var(--red); }
+  .result-item.blue::before { background: var(--blue); }
+  .result-item.green::before { background: var(--green); }
+  .result-item.yellow::before { background: var(--yellow); }
+  .result-rank {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.6rem;
+    font-weight: 900;
+    width: 36px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .result-rank.r1 { color: #ffd700; }
+  .result-rank.r2 { color: #c0c0c0; }
+  .result-rank.r3 { color: #cd7f32; }
+  .result-rank.r4 { color: var(--text-dim); }
+  .result-info { flex: 1; }
+  .result-player-name { font-size: 1rem; font-weight: 700; }
+  .result-score-detail { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+  .result-panels {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+  .result-panels.red { color: var(--red); }
+  .result-panels.blue { color: var(--blue); }
+  .result-panels.green { color: var(--green); }
+  .result-panels.yellow { color: var(--yellow); }
+  .result-btns { display: flex; gap: 12px; width: 100%; max-width: 420px; }
+
+  /* ── Utilities ── */
+  .loading-spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 20px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    z-index: 200;
+    animation: toastIn 0.2s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+  /* ── Config panel (hidden in normal play) ── */
+  #config-panel {
+    position: fixed; top: 10px; right: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 12px 16px;
+    font-size: 0.75rem;
+    z-index: 300;
+    display: none;
+    max-width: 340px;
+  }
+  #config-panel.show { display: block; }
+  #config-panel input { padding: 6px 10px; font-size: 0.8rem; margin-bottom: 6px; }
+  #config-panel .btn { padding: 8px 12px; font-size: 0.7rem; }
+
+  @media (max-width: 480px) {
+    .card { padding: 20px 16px; }
+    .btn-row { flex-direction: column; }
+    .options-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== TOP SCREEN ========== -->
+<div id="screen-top" class="screen active">
+  <div class="logo">MATH ATTACK 25</div>
+  <div class="logo-sub">Online Multiplayer</div>
+  <div class="card">
+    <div class="form-group">
+      <label>プレイヤー名</label>
+      <input type="text" id="input-name" placeholder="例: Alice" maxlength="12" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>合言葉（ルームコード）</label>
+      <input type="text" id="input-passphrase" placeholder="例: sakura2025" maxlength="20" autocomplete="off">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="createRoom()">部屋を作る</button>
+      <button class="btn btn-secondary" onclick="joinRoom()">部屋に入る</button>
+    </div>
+    <div id="top-error" class="error-msg"></div>
+    <div id="top-loading" style="display:none"><div class="loading-spinner"></div></div>
+  </div>
+  <p style="margin-top:20px;font-size:0.75rem;color:var(--text-dim);text-align:center;">
+    ※ Supabase設定が必要です。右上の⚙️ボタンから設定してください
+  </p>
+  <button onclick="toggleConfig()" style="position:fixed;top:12px;right:12px;background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:0.85rem;z-index:400;">⚙️ 設定</button>
+</div>
+
+<!-- ========== WAITING ROOM SCREEN ========== -->
+<div id="screen-waiting" class="screen">
+  <div style="width:100%;max-width:420px">
+    <div class="section-title">合言葉</div>
+    <div class="passphrase-display" id="display-passphrase">------</div>
+    <p class="passphrase-hint">この合言葉を友達に教えてください</p>
+    <div class="player-count">参加者 <span id="count-display">0</span> / 4</div>
+    <div class="player-list" id="waiting-player-list"></div>
+    <div class="waiting-note" id="waiting-note">
+      全員揃うのを待っています<span class="dots"></span>
+    </div>
+    <button class="btn btn-success" id="btn-start" style="width:100%;display:none" onclick="startGame()">
+      🎮 ゲーム開始
+    </button>
+    <button class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="leaveRoom()">
+      退出する
+    </button>
+    <div id="waiting-error" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- ========== GAME SCREEN ========== -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="turn-banner">
+      <div>
+        <div class="turn-label">現在のターン</div>
+        <div class="turn-player" id="turn-player-name">-</div>
+      </div>
+      <div style="text-align:right">
+        <div class="turn-label">ターン</div>
+        <div style="font-family:'Orbitron',monospace;font-size:1rem" id="turn-num">1</div>
+      </div>
+    </div>
+    <div class="timer-bar-wrap" id="turn-timer-wrap" style="display:none">
+      <div class="timer-bar" id="turn-timer-bar"></div>
+    </div>
+    <div class="scoreboard" id="scoreboard"></div>
+  </div>
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+</div>
+
+<!-- ========== RESULT SCREEN ========== -->
+<div id="screen-result" class="screen">
+  <div class="result-title">GAME OVER</div>
+  <div class="result-subtitle">最終結果</div>
+  <div class="result-list" id="result-list"></div>
+  <div class="result-btns">
+    <button class="btn btn-secondary" style="flex:1" onclick="goTop()">トップへ</button>
+    <button class="btn btn-primary" style="flex:1" onclick="playAgain()">もう一度</button>
+  </div>
+</div>
+
+<!-- ========== QUESTION MODAL ========== -->
+<div class="modal-overlay" id="question-modal">
+  <div class="modal">
+    <div class="modal-category" id="q-category">カテゴリ</div>
+    <div class="modal-timer" id="q-timer">10</div>
+    <div class="modal-prompt" id="q-prompt">問題文</div>
+    <div class="options-grid" id="q-options"></div>
+    <div class="modal-feedback" id="q-feedback"></div>
+    <div class="modal-watching" id="q-watching"></div>
+  </div>
+</div>
+
+<!-- ========== SUPABASE CONFIG PANEL ========== -->
+<div id="config-panel">
+  <div style="font-size:0.85rem;font-weight:700;margin-bottom:10px;color:var(--accent)">⚙️ Supabase 設定</div>
+  <div class="form-group">
+    <label>Supabase URL</label>
+    <input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co" style="width:100%">
+  </div>
+  <div class="form-group">
+    <label>Anon Key</label>
+    <input type="text" id="cfg-key" placeholder="eyJhbGc..." style="width:100%">
+  </div>
+  <button class="btn btn-primary" style="width:100%" onclick="saveConfig()">保存して接続</button>
+  <p style="margin-top:10px;color:var(--text-dim);font-size:0.7rem;line-height:1.5">
+    ※ LocalStorageに保存されます<br>
+    ※ Supabaseで rooms / players テーブルを作成してください<br>
+    ※ Realtimeを有効にしてください
+  </p>
+  <details style="margin-top:10px">
+    <summary style="font-size:0.75rem;color:var(--text-dim);cursor:pointer">テーブル作成SQL ▼</summary>
+    <pre id="sql-display" style="margin-top:8px;font-size:0.65rem;color:var(--text-dim);white-space:pre-wrap;background:var(--surface2);padding:10px;border-radius:6px;overflow:auto;max-height:200px"></pre>
+  </details>
+</div>
+
+<script>
+// ============================================================
+// CONFIGURATION
+// ============================================================
+const COLORS = ['red','blue','green','yellow'];
+const COLOR_NAMES = { red:'赤', blue:'青', green:'緑', yellow:'黄' };
+const TURN_LIMIT_SEC = 30; // seconds to pick a cell
+const QUESTION_SEC = 10;   // seconds to answer
+
+let supabase = null;
+let myPlayerId = null;
+let myColor = null;
+let roomId = null;
+let roomPassphrase = null;
+let players = [];
+let boardState = Array(25).fill(null); // null or color string
+let currentTurnPlayerId = null;
+let questionTimer = null;
+let turnTimerInterval = null;
+let isAnswering = false;
+let currentQuestion = null;
+let currentCellIndex = null;
+let channel = null;
+let usedQuestionIds = new Set();
+
+// ============================================================
+// SQL (shown in config panel)
+// ============================================================
+document.getElementById('sql-display').textContent = `
+-- rooms table
+create table public.rooms (
+  id uuid default gen_random_uuid() primary key,
+  passphrase text not null unique,
+  status text not null default 'waiting',
+  host_player_id uuid,
+  current_turn_player_id uuid,
+  board_state jsonb default '[]',
+  used_question_ids jsonb default '[]',
+  turn_number int default 0,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+-- players table
+create table public.players (
+  id uuid default gen_random_uuid() primary key,
+  room_id uuid references public.rooms(id) on delete cascade,
+  name text not null,
+  color text not null,
+  score int default 0,
+  is_host boolean default false,
+  is_connected boolean default true,
+  joined_at timestamptz default now()
+);
+
+-- Enable RLS (disable for simple use)
+alter table public.rooms enable row level security;
+alter table public.players enable row level security;
+
+-- Simple policies (allow all for MVP)
+create policy "allow_all_rooms" on public.rooms for all using (true) with check (true);
+create policy "allow_all_players" on public.players for all using (true) with check (true);
+
+-- Enable Realtime on both tables
+`;
+
+// ============================================================
+// MATH QUESTIONS (100 questions)
+// ============================================================
+const QUESTIONS = [
+  // ── 展開 ──
+  {id:1,cat:'展開',q:'(x+3)(x+4) を展開すると？',opts:['x²+7x+12','x²+7x+7','x²+12x+7','x²+6x+12'],ans:0},
+  {id:2,cat:'展開',q:'(x−2)(x−5) を展開すると？',opts:['x²−7x+10','x²+7x+10','x²−7x−10','x²−3x+10'],ans:0},
+  {id:3,cat:'展開',q:'(2x+1)(3x−2) を展開すると？',opts:['6x²−x−2','6x²+x−2','6x²−x+2','5x²−x−2'],ans:0},
+  {id:4,cat:'展開',q:'(x+5)² を展開すると？',opts:['x²+10x+25','x²+5x+25','x²+25','x²+10x+10'],ans:0},
+  {id:5,cat:'展開',q:'(x−3)² を展開すると？',opts:['x²−6x+9','x²+6x+9','x²−6x−9','x²−3x+9'],ans:0},
+  {id:6,cat:'展開',q:'(x+4)(x−4) を展開すると？',opts:['x²−16','x²+16','x²−8x−16','x²+8x−16'],ans:0},
+  {id:7,cat:'展開',q:'(3x−2)² を展開すると？',opts:['9x²−12x+4','9x²+12x+4','9x²−12x−4','9x²−6x+4'],ans:0},
+  {id:8,cat:'展開',q:'(a+b)² の展開式は？',opts:['a²+2ab+b²','a²+ab+b²','a²−2ab+b²','a²+b²'],ans:0},
+  {id:9,cat:'展開',q:'(2a−3b)² を展開すると？',opts:['4a²−12ab+9b²','4a²+12ab+9b²','4a²−6ab+9b²','4a²−12ab−9b²'],ans:0},
+  {id:10,cat:'展開',q:'(x+1)(x²−x+1) を展開すると？',opts:['x³+1','x³−1','x³+x²+1','x³−x+1'],ans:0},
+
+  // ── 因数分解 ──
+  {id:11,cat:'因数分解',q:'x²+5x+6 を因数分解すると？',opts:['(x+2)(x+3)','(x+1)(x+6)','(x+5)(x+1)','(x+2)(x+4)'],ans:0},
+  {id:12,cat:'因数分解',q:'x²−4x+4 を因数分解すると？',opts:['(x−2)²','(x+2)²','(x−4)²','(x−2)(x+2)'],ans:0},
+  {id:13,cat:'因数分解',q:'x²−9 を因数分解すると？',opts:['(x+3)(x−3)','(x−3)²','(x+9)(x−1)','因数分解できない'],ans:0},
+  {id:14,cat:'因数分解',q:'2x²+7x+3 を因数分解すると？',opts:['(2x+1)(x+3)','(2x+3)(x+1)','(x+7)(2x+1)','(2x−1)(x+3)'],ans:0},
+  {id:15,cat:'因数分解',q:'x²−5x−6 を因数分解すると？',opts:['(x−6)(x+1)','(x+6)(x−1)','(x−5)(x+1)','(x+5)(x−6)'],ans:0},
+  {id:16,cat:'因数分解',q:'3x²−12 を因数分解すると？',opts:['3(x+2)(x−2)','3(x−2)²','3(x²−4)','(3x+6)(x−2)'],ans:0},
+  {id:17,cat:'因数分解',q:'x²+2xy+y² を因数分解すると？',opts:['(x+y)²','(x−y)²','(x+y)(x−y)','x(x+2y+y²)'],ans:0},
+  {id:18,cat:'因数分解',q:'4x²−4x+1 を因数分解すると？',opts:['(2x−1)²','(4x−1)²','(2x+1)²','(2x−1)(2x+1)'],ans:0},
+  {id:19,cat:'因数分解',q:'x³−8 を因数分解すると？',opts:['(x−2)(x²+2x+4)','(x+2)(x²−2x+4)','(x−2)³','(x−2)(x²−4)'],ans:0},
+  {id:20,cat:'因数分解',q:'6x²−x−2 を因数分解すると？',opts:['(2x+1)(3x−2)','(3x+2)(2x−1)','(6x−2)(x+1)','(2x−1)(3x+2)'],ans:0},
+
+  // ── 二次方程式 ──
+  {id:21,cat:'二次方程式',q:'x²−5x+6=0 の解は？',opts:['x=2,3','x=−2,−3','x=1,6','x=−1,6'],ans:0},
+  {id:22,cat:'二次方程式',q:'x²+3x−10=0 の解は？',opts:['x=2,−5','x=−2,5','x=2,5','x=−2,−5'],ans:0},
+  {id:23,cat:'二次方程式',q:'2x²−8=0 の解は？',opts:['x=±2','x=±4','x=±√2','x=±8'],ans:0},
+  {id:24,cat:'二次方程式',q:'x²−6x+9=0 の解は？',opts:['x=3（重解）','x=3,−3','x=1,9','x=6,9'],ans:0},
+  {id:25,cat:'二次方程式',q:'x²+4x+4=0 の解は？',opts:['x=−2（重解）','x=2（重解）','x=−4,0','x=−2,2'],ans:0},
+  {id:26,cat:'二次方程式',q:'3x²−5x−2=0 の解は？',opts:['x=2,−1/3','x=−2,1/3','x=5/3,−1','x=1,−2/3'],ans:0},
+  {id:27,cat:'二次方程式',q:'x²=5 の解は？',opts:['x=±√5','x=√5','x=±5','x=±√10'],ans:0},
+  {id:28,cat:'二次方程式',q:'(x−1)(x+3)=0 の解は？',opts:['x=1,−3','x=−1,3','x=1,3','x=−1,−3'],ans:0},
+  {id:29,cat:'二次方程式',q:'x²−2x−1=0 の解（解の公式）は？',opts:['x=1±√2','x=1±√3','x=2±√2','x=−1±√2'],ans:0},
+  {id:30,cat:'二次方程式',q:'x²+x−1=0 の解は？',opts:['x=(−1±√5)/2','x=(1±√5)/2','x=(−1±√3)/2','x=1±√5'],ans:0},
+
+  // ── 二次関数 ──
+  {id:31,cat:'二次関数',q:'y=x²−4x+3 の頂点の座標は？',opts:['(2,−1)','(4,3)','(−2,15)','(2,3)'],ans:0},
+  {id:32,cat:'二次関数',q:'y=2x²+4x+1 の頂点は？',opts:['(−1,−1)','(1,7)','(−2,1)','(2,17)'],ans:0},
+  {id:33,cat:'二次関数',q:'y=x²−2x の軸の方程式は？',opts:['x=1','x=2','x=−1','x=0'],ans:0},
+  {id:34,cat:'二次関数',q:'y=−x²+4x−3 の最大値は？',opts:['1','3','4','−3'],ans:0},
+  {id:35,cat:'二次関数',q:'y=(x−2)²+3 のグラフの頂点は？',opts:['(2,3)','(−2,3)','(2,−3)','(−2,−3)'],ans:0},
+  {id:36,cat:'二次関数',q:'y=x²−6x+5 のx軸との交点は？',opts:['x=1,5','x=1,−5','x=−1,5','x=2,3'],ans:0},
+  {id:37,cat:'二次関数',q:'y=x²+2x−8 の頂点の y 座標は？',opts:['−9','−8','9','8'],ans:0},
+  {id:38,cat:'二次関数',q:'y=3(x−1)²−2 の最小値は？',opts:['−2','3','1','−3'],ans:0},
+  {id:39,cat:'二次関数',q:'放物線 y=x² を x軸方向に3、y軸方向に−1 平行移動した式は？',opts:['y=(x−3)²−1','y=(x+3)²−1','y=(x−3)²+1','y=x²−3x−1'],ans:0},
+  {id:40,cat:'二次関数',q:'y=x²−4 と y=0 の共有点の数は？',opts:['2','1','0','無限'],ans:0},
+
+  // ── 三角比 ──
+  {id:41,cat:'三角比',q:'sin 30° の値は？',opts:['1/2','√2/2','√3/2','1'],ans:0},
+  {id:42,cat:'三角比',q:'cos 60° の値は？',opts:['1/2','√2/2','√3/2','0'],ans:0},
+  {id:43,cat:'三角比',q:'tan 45° の値は？',opts:['1','√2','1/√2','√3'],ans:0},
+  {id:44,cat:'三角比',q:'sin 90° の値は？',opts:['1','0','1/2','√2/2'],ans:0},
+  {id:45,cat:'三角比',q:'cos 90° の値は？',opts:['0','1','1/2','√3/2'],ans:0},
+  {id:46,cat:'三角比',q:'sin²θ + cos²θ の値は？',opts:['1','0','sinθcosθ','2'],ans:0},
+  {id:47,cat:'三角比',q:'tan θ = sin θ / cos θ（cosθ≠0）が成り立つとき、次のうち正しいのは？',opts:['常に正しい','θ=45°のみ','θが鋭角のみ','誤り'],ans:0},
+  {id:48,cat:'三角比',q:'sin 45° の値は？',opts:['√2/2','√3/2','1/2','1'],ans:0},
+  {id:49,cat:'三角比',q:'cos 0° の値は？',opts:['1','0','1/2','−1'],ans:0},
+  {id:50,cat:'三角比',q:'sin 60° の値は？',opts:['√3/2','1/2','√2/2','1'],ans:0},
+  {id:51,cat:'三角比',q:'直角三角形で斜辺 5、底辺 4 のとき、sin θ（底辺の角）は？',opts:['4/5','3/5','4/3','5/4'],ans:0},
+  {id:52,cat:'三角比',q:'cos 30° の値は？',opts:['√3/2','1/2','√2/2','1'],ans:0},
+  {id:53,cat:'三角比',q:'sin 120° の値は？',opts:['√3/2','−√3/2','1/2','−1/2'],ans:0},
+  {id:54,cat:'三角比',q:'cos 120° の値は？',opts:['−1/2','1/2','−√3/2','√3/2'],ans:0},
+  {id:55,cat:'三角比',q:'tan 60° の値は？',opts:['√3','1','1/√3','√2'],ans:0},
+
+  // ── 図形と方程式 ──
+  {id:56,cat:'図形と方程式',q:'2点 A(1,3), B(5,7) の中点は？',opts:['(3,5)','(2,4)','(4,6)','(6,10)'],ans:0},
+  {id:57,cat:'図形と方程式',q:'2点 (0,0)(3,4) の距離は？',opts:['5','7','√7','4'],ans:0},
+  {id:58,cat:'図形と方程式',q:'直線 y=2x+3 の傾きは？',opts:['2','3','1/2','−2'],ans:0},
+  {id:59,cat:'図形と方程式',q:'2点 (1,2)(3,6) を通る直線の傾きは？',opts:['2','1','4','1/2'],ans:0},
+  {id:60,cat:'図形と方程式',q:'円 (x−2)²+(y−3)²=16 の半径は？',opts:['4','8','16','2'],ans:0},
+  {id:61,cat:'図形と方程式',q:'直線 3x+4y−5=0 と点 (0,0) の距離は？',opts:['1','5','3/5','4/5'],ans:0},
+  {id:62,cat:'図形と方程式',q:'x軸に平行で点 (2,5) を通る直線の方程式は？',opts:['y=5','x=2','y=2','x=5'],ans:0},
+  {id:63,cat:'図形と方程式',q:'原点中心で半径3の円の方程式は？',opts:['x²+y²=9','x²+y²=3','x+y=3','x²+y²=6'],ans:0},
+  {id:64,cat:'図形と方程式',q:'点 (3,4) と原点の距離は？',opts:['5','7','√7','3'],ans:0},
+  {id:65,cat:'図形と方程式',q:'y=3x−2 の y 切片は？',opts:['−2','3','2','−3'],ans:0},
+
+  // ── 追加問題 ──
+  {id:66,cat:'展開',q:'(x+a)(x+b) を展開すると？',opts:['x²+(a+b)x+ab','x²+(a+b)x+a+b','x²+abx+ab','x²+ab'],ans:0},
+  {id:67,cat:'因数分解',q:'a²−b² を因数分解すると？',opts:['(a+b)(a−b)','(a−b)²','(a+b)²','因数分解できない'],ans:0},
+  {id:68,cat:'二次方程式',q:'判別式 D=b²−4ac で、D>0 のとき解は何個？',opts:['2','1','0','不定'],ans:0},
+  {id:69,cat:'二次方程式',q:'D=0 のとき二次方程式の解は？',opts:['重解1つ','2つの実数解','実数解なし','解なし'],ans:0},
+  {id:70,cat:'二次関数',q:'y=x² のグラフの形は？',opts:['上に開く放物線','下に開く放物線','直線','楕円'],ans:0},
+  {id:71,cat:'二次関数',q:'y=−x² のグラフは y=x² と比べてどう異なる？',opts:['x軸に対称','y軸に対称','原点に対称','同じ'],ans:0},
+  {id:72,cat:'三角比',q:'三角形で a/sin A = b/sin B を何の定理という？',opts:['正弦定理','余弦定理','ピタゴラス定理','余角定理'],ans:0},
+  {id:73,cat:'三角比',q:'c²=a²+b²−2ab cos C を何の定理という？',opts:['余弦定理','正弦定理','ピタゴラス定理','角の二等分線定理'],ans:0},
+  {id:74,cat:'図形と方程式',q:'傾き 2、点 (1,3) を通る直線の方程式は？',opts:['y=2x+1','y=2x+3','y=2x−1','y=3x+1'],ans:0},
+  {id:75,cat:'展開',q:'(x+y+z)² を展開したとき、交差項 xy に係数は？',opts:['2','1','3','4'],ans:0},
+  {id:76,cat:'因数分解',q:'x²−x−12 を因数分解すると？',opts:['(x−4)(x+3)','(x+4)(x−3)','(x−4)(x−3)','(x+4)(x+3)'],ans:0},
+  {id:77,cat:'二次方程式',q:'x²−3x=0 の解は？',opts:['x=0,3','x=3','x=0','x=±√3'],ans:0},
+  {id:78,cat:'二次関数',q:'y=x²−4x+4 と y=0 の共有点の数は？',opts:['1（重根）','2','0','無限'],ans:0},
+  {id:79,cat:'三角比',q:'sin 0° の値は？',opts:['0','1','1/2','−1'],ans:0},
+  {id:80,cat:'三角比',q:'cos 180° の値は？',opts:['−1','1','0','1/2'],ans:0},
+  {id:81,cat:'展開',q:'(x−y)³ の展開式で x²y の係数は？',opts:['−3','3','−1','1'],ans:0},
+  {id:82,cat:'因数分解',q:'x³+y³ を因数分解すると？',opts:['(x+y)(x²−xy+y²)','(x+y)³','(x+y)(x²+y²)','因数分解できない'],ans:0},
+  {id:83,cat:'二次方程式',q:'x²+4=0 の実数解は？',opts:['実数解なし','x=±2','x=2','x=±2i'],ans:0},
+  {id:84,cat:'二次関数',q:'放物線 y=2x²−4x+3 の対称軸は？',opts:['x=1','x=2','x=−1','x=−2'],ans:0},
+  {id:85,cat:'三角比',q:'tan 0° の値は？',opts:['0','1','未定義','∞'],ans:0},
+  {id:86,cat:'図形と方程式',q:'2直線 y=x+1 と y=−x+3 の交点は？',opts:['(1,2)','(2,1)','(0,1)','(3,0)'],ans:0},
+  {id:87,cat:'展開',q:'(a+b+c)² の定数以外の項の数は？',opts:['6','3','4','9'],ans:0},
+  {id:88,cat:'因数分解',q:'2x³−8x を因数分解すると？',opts:['2x(x+2)(x−2)','2x(x²−4)','2(x³−4x)','x(2x²−8)'],ans:0},
+  {id:89,cat:'二次方程式',q:'x² + bx + c = 0 の解が 2, 3 のとき b の値は？',opts:['−5','5','6','−6'],ans:0},
+  {id:90,cat:'二次関数',q:'y=x²+2x−3 が x=0 のとき y の値は？',opts:['−3','3','−1','1'],ans:0},
+  {id:91,cat:'三角比',q:'sin 150° の値は？',opts:['1/2','−1/2','√3/2','−√3/2'],ans:0},
+  {id:92,cat:'三角比',q:'cos 150° の値は？',opts:['−√3/2','√3/2','−1/2','1/2'],ans:0},
+  {id:93,cat:'図形と方程式',q:'直線 x+y=5 と x軸の交点は？',opts:['(5,0)','(0,5)','(1,4)','(2.5,2.5)'],ans:0},
+  {id:94,cat:'図形と方程式',q:'円 x²+y²=25 上の点 (3,y) の y の値（y>0）は？',opts:['4','√16','5','3'],ans:0},
+  {id:95,cat:'展開',q:'(2x+3)³ の x³ の係数は？',opts:['8','6','12','4'],ans:0},
+  {id:96,cat:'因数分解',q:'x⁴−16 を完全に因数分解すると？',opts:['(x²+4)(x+2)(x−2)','(x²+4)(x²−4)','(x+2)²(x−2)²','(x+4)(x−4)'],ans:0},
+  {id:97,cat:'二次方程式',q:'解が x = (3 ± √5)/2 の二次方程式は？',opts:['x²−3x+1=0','x²+3x−1=0','x²−3x−1=0','2x²−3x+1=0'],ans:0},
+  {id:98,cat:'二次関数',q:'y=−2(x−3)²+5 の最大値は？',opts:['5','−2','3','−5'],ans:0},
+  {id:99,cat:'三角比',q:'直角三角形の斜辺 c=10、一辺 a=6 のとき他の一辺 b は？',opts:['8','4','7','√136'],ans:0},
+  {id:100,cat:'図形と方程式',q:'点 A(1,2) と点 B(7,10) を 2:1 に内分する点は？',opts:['(5,8)','(3,6)','(4,6)','(5,6)'],ans:0},
+];
+
+// ============================================================
+// SUPABASE INIT
+// ============================================================
+function initSupabase() {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) {
+    supabase = window.supabase.createClient(url, key);
+    return true;
+  }
+  return false;
+}
+
+function toggleConfig() {
+  document.getElementById('config-panel').classList.toggle('show');
+}
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { showToast('URLとキーを入力してください'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  supabase = window.supabase.createClient(url, key);
+  document.getElementById('config-panel').classList.remove('show');
+  showToast('✅ Supabase接続設定を保存しました');
+}
+
+// Pre-fill config if saved
+window.addEventListener('DOMContentLoaded', () => {
+  const url = localStorage.getItem('sb_url') || '';
+  const key = localStorage.getItem('sb_key') || '';
+  document.getElementById('cfg-url').value = url;
+  document.getElementById('cfg-key').value = key;
+  initSupabase();
+});
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function showToast(msg, dur=2500) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), dur);
+}
+
+function showError(elId, msg) {
+  const el = document.getElementById(elId);
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+function pickQuestion() {
+  const available = QUESTIONS.filter(q => !usedQuestionIds.has(q.id));
+  if (available.length === 0) return null;
+  return available[Math.floor(Math.random() * available.length)];
+}
+
+function getColorVar(c) {
+  return { red:'var(--red)', blue:'var(--blue)', green:'var(--green)', yellow:'var(--yellow)' }[c] || '#888';
+}
+
+// ============================================================
+// ROOM CREATION & JOINING
+// ============================================================
+async function createRoom() {
+  if (!supabase) { showError('top-error','⚠️ 先にSupabase設定を行ってください（右上の⚙️）'); return; }
+  const name = document.getElementById('input-name').value.trim();
+  const pass = document.getElementById('input-passphrase').value.trim();
+  if (!name) { showError('top-error','プレイヤー名を入力してください'); return; }
+  if (!pass) { showError('top-error','合言葉を入力してください'); return; }
+
+  setTopLoading(true);
+  try {
+    // Check if room already exists
+    const { data: existing } = await supabase
+      .from('rooms').select('*').eq('passphrase', pass).single();
+    if (existing) {
+      showError('top-error','この合言葉の部屋はすでに存在します。「部屋に入る」をお試しください。');
+      setTopLoading(false); return;
+    }
+    // Create room
+    const { data: room, error: re } = await supabase
+      .from('rooms').insert({
+        passphrase: pass,
+        status: 'waiting',
+        board_state: Array(25).fill(null),
+        used_question_ids: [],
+        turn_number: 0
+      }).select().single();
+    if (re) throw re;
+
+    roomId = room.id;
+    roomPassphrase = pass;
+
+    // Add host player (color = red)
+    const { data: player, error: pe } = await supabase
+      .from('players').insert({
+        room_id: roomId,
+        name: name,
+        color: COLORS[0],
+        score: 0,
+        is_host: true,
+        is_connected: true
+      }).select().single();
+    if (pe) throw pe;
+
+    myPlayerId = player.id;
+    myColor = player.color;
+
+    // Set host
+    await supabase.from('rooms').update({ host_player_id: myPlayerId }).eq('id', roomId);
+
+    setTopLoading(false);
+    enterWaitingRoom();
+  } catch(e) {
+    console.error(e);
+    showError('top-error','エラー: ' + (e.message || '部屋の作成に失敗しました'));
+    setTopLoading(false);
+  }
+}
+
+async function joinRoom() {
+  if (!supabase) { showError('top-error','⚠️ 先にSupabase設定を行ってください（右上の⚙️）'); return; }
+  const name = document.getElementById('input-name').value.trim();
+  const pass = document.getElementById('input-passphrase').value.trim();
+  if (!name) { showError('top-error','プレイヤー名を入力してください'); return; }
+  if (!pass) { showError('top-error','合言葉を入力してください'); return; }
+
+  setTopLoading(true);
+  try {
+    const { data: room, error: re } = await supabase
+      .from('rooms').select('*').eq('passphrase', pass).single();
+    if (re || !room) { showError('top-error','この合言葉の部屋が見つかりません'); setTopLoading(false); return; }
+    if (room.status === 'playing') { showError('top-error','このゲームはすでに進行中です'); setTopLoading(false); return; }
+    if (room.status === 'finished') { showError('top-error','このゲームはすでに終了しました'); setTopLoading(false); return; }
+
+    // Count players
+    const { data: existingPlayers } = await supabase
+      .from('players').select('*').eq('room_id', room.id).eq('is_connected', true);
+    if (existingPlayers && existingPlayers.length >= 4) {
+      showError('top-error','この部屋は満員です（4/4）'); setTopLoading(false); return;
+    }
+
+    const usedColors = (existingPlayers || []).map(p => p.color);
+    const availColor = COLORS.find(c => !usedColors.includes(c));
+
+    roomId = room.id;
+    roomPassphrase = pass;
+
+    const { data: player, error: pe } = await supabase
+      .from('players').insert({
+        room_id: roomId,
+        name: name,
+        color: availColor,
+        score: 0,
+        is_host: false,
+        is_connected: true
+      }).select().single();
+    if (pe) throw pe;
+
+    myPlayerId = player.id;
+    myColor = player.color;
+
+    setTopLoading(false);
+    enterWaitingRoom();
+  } catch(e) {
+    console.error(e);
+    showError('top-error','エラー: ' + (e.message || '入室に失敗しました'));
+    setTopLoading(false);
+  }
+}
+
+function setTopLoading(on) {
+  document.getElementById('top-loading').style.display = on ? 'block' : 'none';
+}
+
+// ============================================================
+// WAITING ROOM
+// ============================================================
+function enterWaitingRoom() {
+  showScreen('waiting');
+  document.getElementById('display-passphrase').textContent = roomPassphrase;
+  subscribeToRoom();
+  loadWaitingState();
+}
+
+async function loadWaitingState() {
+  const { data: ps } = await supabase
+    .from('players').select('*').eq('room_id', roomId).eq('is_connected', true).order('joined_at');
+  if (ps) updateWaitingUI(ps);
+}
+
+function updateWaitingUI(ps) {
+  players = ps;
+  document.getElementById('count-display').textContent = ps.length;
+  const list = document.getElementById('waiting-player-list');
+  list.innerHTML = '';
+  const slots = 4;
+  for (let i = 0; i < slots; i++) {
+    const p = ps[i];
+    const slot = document.createElement('div');
+    if (p) {
+      slot.className = 'player-slot filled';
+      slot.innerHTML = `
+        <div class="color-dot ${p.color}"></div>
+        <div class="player-name-tag">${escHtml(p.name)}</div>
+        ${p.is_host ? '<span class="badge badge-host">HOST</span>' : ''}
+        ${p.id === myPlayerId ? '<span class="badge badge-you">あなた</span>' : ''}
+      `;
+    } else {
+      slot.className = 'player-slot empty';
+      const color = COLORS[i];
+      slot.innerHTML = `<div class="color-dot ${color}"></div><div class="player-name-tag" style="color:var(--text-dim)">待機中…</div>`;
+    }
+    list.appendChild(slot);
+  }
+
+  const isHost = ps.find(p => p.id === myPlayerId)?.is_host;
+  const isFull = ps.length >= 2; // Allow start with 2+ for testing; change to 4 for real play
+  const btnStart = document.getElementById('btn-start');
+  const note = document.getElementById('waiting-note');
+
+  if (isHost && isFull) {
+    btnStart.style.display = 'block';
+    note.textContent = '準備完了！ゲームを開始してください。';
+  } else if (isHost) {
+    btnStart.style.display = 'none';
+    note.innerHTML = 'あと ' + (2 - ps.length) + ' 人を待っています<span class="dots"></span>';
+  } else {
+    btnStart.style.display = 'none';
+    note.innerHTML = 'ホストがゲームを開始するのを待っています<span class="dots"></span>';
+  }
+}
+
+async function startGame() {
+  if (!supabase) return;
+  const { data: ps } = await supabase
+    .from('players').select('*').eq('room_id', roomId).eq('is_connected', true).order('joined_at');
+  if (!ps || ps.length < 2) { showToast('2人以上必要です'); return; }
+
+  const firstPlayer = ps[0];
+  const board = Array(25).fill(null);
+
+  await supabase.from('rooms').update({
+    status: 'playing',
+    current_turn_player_id: firstPlayer.id,
+    board_state: board,
+    used_question_ids: [],
+    turn_number: 1
+  }).eq('id', roomId);
+
+  // Realtime broadcast will trigger all clients to switch screen
+}
+
+async function leaveRoom() {
+  if (myPlayerId) {
+    await supabase.from('players').update({ is_connected: false }).eq('id', myPlayerId);
+  }
+  cleanup();
+  goTop();
+}
+
+// ============================================================
+// REALTIME SUBSCRIPTION
+// ============================================================
+function subscribeToRoom() {
+  if (channel) supabase.removeChannel(channel);
+
+  channel = supabase.channel('room-' + roomId)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + roomId
+    }, (payload) => {
+      handleRoomChange(payload.new);
+    })
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'players', filter: 'room_id=eq.' + roomId
+    }, (payload) => {
+      handlePlayersChange();
+    })
+    .subscribe();
+}
+
+async function handleRoomChange(room) {
+  if (!room) return;
+
+  if (room.status === 'playing') {
+    // Load full state and show game screen
+    const { data: ps } = await supabase
+      .from('players').select('*').eq('room_id', roomId).eq('is_connected', true).order('joined_at');
+    if (ps) players = ps;
+    boardState = room.board_state || Array(25).fill(null);
+    currentTurnPlayerId = room.current_turn_player_id;
+    usedQuestionIds = new Set(room.used_question_ids || []);
+
+    if (document.getElementById('screen-waiting').classList.contains('active') ||
+        document.getElementById('screen-top').classList.contains('active')) {
+      showScreen('game');
+      renderGame(room);
+    } else {
+      renderGame(room);
+    }
+  }
+
+  if (room.status === 'finished') {
+    closeModal();
+    clearTimers();
+    showResultScreen(room);
+  }
+}
+
+async function handlePlayersChange() {
+  const { data: ps } = await supabase
+    .from('players').select('*').eq('room_id', roomId).eq('is_connected', true).order('joined_at');
+  if (!ps) return;
+  players = ps;
+
+  if (document.getElementById('screen-waiting').classList.contains('active')) {
+    updateWaitingUI(ps);
+  }
+  if (document.getElementById('screen-game').classList.contains('active')) {
+    renderScoreboard();
+  }
+}
+
+// ============================================================
+// GAME RENDERING
+// ============================================================
+function renderGame(room) {
+  boardState = room.board_state || Array(25).fill(null);
+  currentTurnPlayerId = room.current_turn_player_id;
+
+  // Update turn display
+  const cp = players.find(p => p.id === currentTurnPlayerId);
+  const tnEl = document.getElementById('turn-player-name');
+  tnEl.textContent = cp ? cp.name + (cp.id === myPlayerId ? '（あなた）' : '') : '-';
+  tnEl.className = 'turn-player ' + (cp?.color || '');
+  document.getElementById('turn-num').textContent = room.turn_number || 1;
+
+  renderScoreboard();
+  renderBoard();
+}
+
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  players.forEach(p => {
+    const panelCount = boardState.filter(c => c === p.color).length;
+    const div = document.createElement('div');
+    div.className = 'score-card ' + p.color + (p.id === currentTurnPlayerId ? ' active-turn' : '');
+    div.innerHTML = `<div class="score-name">${escHtml(p.name)}</div><div class="score-num">${panelCount}</div>`;
+    sb.appendChild(div);
+  });
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  const isMyTurn = currentTurnPlayerId === myPlayerId;
+
+  for (let i = 0; i < 25; i++) {
+    const cell = document.createElement('div');
+    const owned = boardState[i];
+    cell.setAttribute('data-num', i + 1);
+    cell.setAttribute('data-idx', i);
+
+    if (owned) {
+      cell.className = 'cell owned ' + owned;
+      cell.textContent = owned === 'red' ? '🔴' :
+                         owned === 'blue' ? '🔵' :
+                         owned === 'green' ? '🟢' : '🟡';
+    } else {
+      if (isMyTurn) {
+        cell.className = 'cell empty clickable';
+        cell.textContent = i + 1;
+        cell.onclick = () => onCellClick(i);
+      } else {
+        cell.className = 'cell empty not-clickable';
+        cell.textContent = i + 1;
+      }
+    }
+    board.appendChild(cell);
+  }
+}
+
+// ============================================================
+// CELL CLICK → QUESTION
+// ============================================================
+async function onCellClick(cellIdx) {
+  if (currentTurnPlayerId !== myPlayerId) return;
+  if (boardState[cellIdx] !== null) return;
+  if (isAnswering) return;
+
+  currentCellIndex = cellIdx;
+  isAnswering = true;
+
+  // Pick a question
+  const q = pickQuestion();
+  if (!q) {
+    showToast('問題が尽きました。ゲーム終了！');
+    await endGame();
+    return;
+  }
+  currentQuestion = q;
+
+  // Show modal
+  showQuestionModal(q, true);
+  startQuestionTimer();
+}
+
+// ============================================================
+// QUESTION MODAL
+// ============================================================
+function showQuestionModal(q, interactive) {
+  document.getElementById('q-category').textContent = q.cat;
+  document.getElementById('q-prompt').textContent = q.q;
+  document.getElementById('q-timer').textContent = QUESTION_SEC;
+  document.getElementById('q-timer').className = 'modal-timer';
+  document.getElementById('q-feedback').className = 'modal-feedback';
+  document.getElementById('q-watching').textContent = interactive ? '' : '観戦中…';
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  q.opts.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = ['A','B','C','D'][idx] + '. ' + opt;
+    btn.disabled = !interactive;
+    if (interactive) btn.onclick = () => submitAnswer(idx);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('question-modal').classList.add('show');
+}
+
+function startQuestionTimer() {
+  let remaining = QUESTION_SEC;
+  clearInterval(questionTimer);
+  questionTimer = setInterval(() => {
+    remaining--;
+    const timerEl = document.getElementById('q-timer');
+    if (timerEl) {
+      timerEl.textContent = remaining;
+      if (remaining <= 3) timerEl.className = 'modal-timer warn';
+    }
+    if (remaining <= 0) {
+      clearInterval(questionTimer);
+      onTimeOut();
+    }
+  }, 1000);
+}
+
+async function submitAnswer(selectedIdx) {
+  clearInterval(questionTimer);
+  const correct = selectedIdx === currentQuestion.ans;
+
+  // Highlight buttons
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === currentQuestion.ans) btn.classList.add('correct');
+    if (i === selectedIdx && !correct) btn.classList.add('wrong');
+  });
+
+  const feedback = document.getElementById('q-feedback');
+  feedback.textContent = correct ? '⭕ 正解！' : '❌ 不正解…';
+  feedback.className = 'modal-feedback show ' + (correct ? 'correct' : 'wrong');
+
+  await new Promise(r => setTimeout(r, 1200));
+  closeModal();
+
+  if (correct) {
+    await applyAnswer(currentCellIndex, myColor);
+  } else {
+    await advanceTurn();
+  }
+  isAnswering = false;
+}
+
+async function onTimeOut() {
+  closeModal();
+  showToast('⏰ 時間切れ！');
+  await advanceTurn();
+  isAnswering = false;
+}
+
+function closeModal() {
+  clearInterval(questionTimer);
+  document.getElementById('question-modal').classList.remove('show');
+}
+
+// ============================================================
+// BOARD STATE UPDATES
+// ============================================================
+async function applyAnswer(cellIdx, color) {
+  let newBoard = [...boardState];
+  newBoard[cellIdx] = color;
+
+  // Flip logic (up/down/left/right sandwich)
+  newBoard = applyFlips(newBoard, cellIdx, color);
+
+  // Mark question as used
+  const newUsed = [...usedQuestionIds, currentQuestion.id];
+
+  // Check if board full
+  const full = newBoard.every(c => c !== null);
+  const noMore = QUESTIONS.filter(q => !newUsed.includes(q.id)).length === 0;
+
+  // Advance turn
+  const nextPlayer = getNextPlayer();
+
+  await supabase.from('rooms').update({
+    board_state: newBoard,
+    used_question_ids: newUsed,
+    current_turn_player_id: nextPlayer ? nextPlayer.id : null,
+    turn_number: supabase.rpc ? undefined : undefined, // handled below
+    status: (full || noMore) ? 'finished' : 'playing',
+    updated_at: new Date().toISOString()
+  }).eq('id', roomId);
+
+  // Update turn_number separately (increment)
+  if (!full && !noMore) {
+    const { data: r } = await supabase.from('rooms').select('turn_number').eq('id', roomId).single();
+    if (r) await supabase.from('rooms').update({ turn_number: (r.turn_number || 1) + 1 }).eq('id', roomId);
+  }
+
+  // Update player score
+  const myPanelCount = newBoard.filter(c => c === color).length;
+  await supabase.from('players').update({ score: myPanelCount }).eq('id', myPlayerId);
+}
+
+function applyFlips(board, placedIdx, color) {
+  const directions = [
+    { dr: -1, dc: 0 }, // up
+    { dr: 1, dc: 0 },  // down
+    { dr: 0, dc: -1 }, // left
+    { dr: 0, dc: 1 },  // right
+  ];
+  const toFlip = [];
+  const row = Math.floor(placedIdx / 5);
+  const col = placedIdx % 5;
+
+  directions.forEach(({ dr, dc }) => {
+    // Find cells between placedIdx and another same-color cell
+    const between = [];
+    let r = row + dr;
+    let c = col + dc;
+    while (r >= 0 && r < 5 && c >= 0 && c < 5) {
+      const idx = r * 5 + c;
+      if (board[idx] === null) break;
+      if (board[idx] === color) {
+        // Found sandwich – all between should flip
+        toFlip.push(...between);
+        break;
+      }
+      // Different color – candidate for flipping
+      between.push(idx);
+      r += dr;
+      c += dc;
+    }
+  });
+
+  const newBoard = [...board];
+  toFlip.forEach(idx => { newBoard[idx] = color; });
+  return newBoard;
+}
+
+async function advanceTurn() {
+  const nextPlayer = getNextPlayer();
+  const { data: r } = await supabase.from('rooms').select('turn_number').eq('id', roomId).single();
+  await supabase.from('rooms').update({
+    current_turn_player_id: nextPlayer ? nextPlayer.id : null,
+    turn_number: (r?.turn_number || 1) + 1,
+    updated_at: new Date().toISOString()
+  }).eq('id', roomId);
+}
+
+function getNextPlayer() {
+  const connectedPlayers = players.filter(p => p.is_connected);
+  if (connectedPlayers.length === 0) return null;
+  const idx = connectedPlayers.findIndex(p => p.id === currentTurnPlayerId);
+  return connectedPlayers[(idx + 1) % connectedPlayers.length];
+}
+
+// ============================================================
+// GAME END
+// ============================================================
+async function endGame() {
+  await supabase.from('rooms').update({ status: 'finished' }).eq('id', roomId);
+}
+
+async function showResultScreen(room) {
+  const { data: ps } = await supabase
+    .from('players').select('*').eq('room_id', roomId).order('score', { ascending: false });
+
+  const board = room.board_state || Array(25).fill(null);
+  const panelCounts = {};
+  COLORS.forEach(c => panelCounts[c] = 0);
+  board.forEach(c => { if (c) panelCounts[c] = (panelCounts[c] || 0) + 1; });
+
+  const sorted = (ps || []).sort((a, b) => (panelCounts[b.color] || 0) - (panelCounts[a.color] || 0));
+
+  const list = document.getElementById('result-list');
+  list.innerHTML = '';
+  sorted.forEach((p, i) => {
+    const rankClass = ['r1','r2','r3','r4'][i] || 'r4';
+    const rankText = ['👑 1st','🥈 2nd','🥉 3rd','4th'][i] || (i+1)+'th';
+    const item = document.createElement('div');
+    item.className = 'result-item ' + p.color;
+    item.innerHTML = `
+      <div class="result-rank ${rankClass}">${rankText.split(' ')[0]}</div>
+      <div class="result-info">
+        <div class="result-player-name">${escHtml(p.name)}</div>
+        <div class="result-score-detail">${rankText.split(' ')[1]} · ${COLOR_NAMES[p.color]}</div>
+      </div>
+      <div class="result-panels ${p.color}">${panelCounts[p.color] || 0}<span style="font-size:0.6em;color:var(--text-dim)">枚</span></div>
+    `;
+    list.appendChild(item);
+  });
+
+  showScreen('result');
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goTop() {
+  cleanup();
+  showScreen('top');
+  document.getElementById('top-error').classList.remove('show');
+}
+
+async function playAgain() {
+  // Just go to top for now
+  cleanup();
+  showScreen('top');
+}
+
+function cleanup() {
+  if (channel) { supabase.removeChannel(channel); channel = null; }
+  clearTimers();
+  players = [];
+  boardState = Array(25).fill(null);
+  currentTurnPlayerId = null;
+  myPlayerId = null;
+  myColor = null;
+  roomId = null;
+  roomPassphrase = null;
+  isAnswering = false;
+  currentQuestion = null;
+  currentCellIndex = null;
+  usedQuestionIds = new Set();
+}
+
+function clearTimers() {
+  clearInterval(questionTimer);
+  clearInterval(turnTimerInterval);
+}
+
+// ============================================================
+// HTML ESCAPE
+// ============================================================
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// DEMO MODE (no Supabase – local single-device test)
+// ============================================================
+// For demonstration: clicking "デモ開始" shows a local board with a bot-like flow
+// This is a bonus feature for testing without Supabase
+let demoMode = false;
+let demoPlayers = [];
+
+async function startDemo() {
+  demoMode = true;
+  players = [
+    { id: 'p1', name: 'あなた', color: 'red', score: 0, is_host: true, is_connected: true },
+    { id: 'p2', name: 'CPU青', color: 'blue', score: 0, is_host: false, is_connected: true },
+    { id: 'p3', name: 'CPU緑', color: 'green', score: 0, is_host: false, is_connected: true },
+    { id: 'p4', name: 'CPU黄', color: 'yellow', score: 0, is_host: false, is_connected: true },
+  ];
+  myPlayerId = 'p1';
+  myColor = 'red';
+  boardState = Array(25).fill(null);
+  currentTurnPlayerId = 'p1';
+  usedQuestionIds = new Set();
+  showScreen('game');
+  renderGame({ board_state: boardState, current_turn_player_id: 'p1', turn_number: 1 });
+}
+
+// Override cell click for demo mode
+const origOnCellClick = onCellClick;
+
+window.onCellClickDemo = async function(cellIdx) {
+  if (currentTurnPlayerId !== myPlayerId) return;
+  if (boardState[cellIdx] !== null) return;
+  if (isAnswering) return;
+
+  currentCellIndex = cellIdx;
+  isAnswering = true;
+
+  const q = pickQuestion();
+  if (!q) { showToast('問題が尽きました！'); showDemoResult(); return; }
+  currentQuestion = q;
+  showQuestionModal(q, true);
+  startQuestionTimer();
+};
+
+// Demo submit answer
+window.submitAnswerDemo = async function(selectedIdx) {
+  clearInterval(questionTimer);
+  const correct = selectedIdx === currentQuestion.ans;
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === currentQuestion.ans) btn.classList.add('correct');
+    if (i === selectedIdx && !correct) btn.classList.add('wrong');
+  });
+  const feedback = document.getElementById('q-feedback');
+  feedback.textContent = correct ? '⭕ 正解！' : '❌ 不正解…';
+  feedback.className = 'modal-feedback show ' + (correct ? 'correct' : 'wrong');
+  usedQuestionIds.add(currentQuestion.id);
+
+  await new Promise(r => setTimeout(r, 1200));
+  closeModal();
+
+  if (correct) {
+    boardState[currentCellIndex] = myColor;
+    boardState = applyFlips(boardState, currentCellIndex, myColor);
+  }
+
+  isAnswering = false;
+  // Check end
+  if (boardState.every(c => c !== null) || QUESTIONS.filter(q => !usedQuestionIds.has(q.id)).length === 0) {
+    showDemoResult(); return;
+  }
+  // CPU turns
+  advanceDemoTurn();
+};
+
+function advanceDemoTurn() {
+  // Cycle through CPU players
+  const cpus = players.filter(p => p.id !== myPlayerId);
+  const connectedPlayers = players.filter(p => p.is_connected);
+  const idx = connectedPlayers.findIndex(p => p.id === currentTurnPlayerId);
+  const next = connectedPlayers[(idx + 1) % connectedPlayers.length];
+  currentTurnPlayerId = next.id;
+
+  renderGame({ board_state: boardState, current_turn_player_id: currentTurnPlayerId, turn_number: 1 });
+
+  if (currentTurnPlayerId !== myPlayerId) {
+    // CPU auto-play after delay
+    setTimeout(() => {
+      const empties = boardState.map((c,i) => c === null ? i : -1).filter(i => i >= 0);
+      if (empties.length === 0) { showDemoResult(); return; }
+      const pick = empties[Math.floor(Math.random() * empties.length)];
+      const q = pickQuestion();
+      if (!q) { showDemoResult(); return; }
+      usedQuestionIds.add(q.id);
+      // CPU answers correctly 60% of the time
+      if (Math.random() < 0.6) {
+        boardState[pick] = currentTurnPlayerId === 'p2' ? 'blue' :
+                           currentTurnPlayerId === 'p3' ? 'green' : 'yellow';
+        boardState = applyFlips(boardState, pick, boardState[pick]);
+        showToast(players.find(p=>p.id===currentTurnPlayerId)?.name + ' が正解！');
+      } else {
+        showToast(players.find(p=>p.id===currentTurnPlayerId)?.name + ' が不正解…');
+      }
+      if (boardState.every(c => c !== null) || QUESTIONS.filter(q => !usedQuestionIds.has(q.id)).length === 0) {
+        showDemoResult(); return;
+      }
+      advanceDemoTurn();
+    }, 1000);
+  }
+}
+
+function showDemoResult() {
+  const panelCounts = {};
+  COLORS.forEach(c => panelCounts[c] = 0);
+  boardState.forEach(c => { if (c) panelCounts[c] = (panelCounts[c] || 0) + 1; });
+  const sorted = [...players].sort((a,b) => (panelCounts[b.color]||0) - (panelCounts[a.color]||0));
+  const list = document.getElementById('result-list');
+  list.innerHTML = '';
+  sorted.forEach((p, i) => {
+    const rankText = ['👑 1st','🥈 2nd','🥉 3rd','4th'][i] || (i+1)+'th';
+    const item = document.createElement('div');
+    item.className = 'result-item ' + p.color;
+    item.innerHTML = `
+      <div class="result-rank ${'r'+(i+1)}">${rankText.split(' ')[0]}</div>
+      <div class="result-info">
+        <div class="result-player-name">${escHtml(p.name)}</div>
+        <div class="result-score-detail">${rankText.split(' ')[1]} · ${COLOR_NAMES[p.color]}</div>
+      </div>
+      <div class="result-panels ${p.color}">${panelCounts[p.color]||0}<span style="font-size:0.6em;color:var(--text-dim)">枚</span></div>
+    `;
+    list.appendChild(item);
+  });
+  showScreen('result');
+}
+
+// Patch demo mode into cell clicks
+(function() {
+  const origRenderBoard = renderBoard;
+  window.renderBoard = function() {
+    origRenderBoard();
+    if (demoMode) {
+      document.querySelectorAll('.cell.empty.clickable').forEach(cell => {
+        const idx = parseInt(cell.getAttribute('data-idx'));
+        cell.onclick = () => window.onCellClickDemo(idx);
+      });
+      // Patch submitAnswer for demo
+      window.submitAnswer = window.submitAnswerDemo;
+    }
+  };
+})();
+
+// Add demo button to top
+window.addEventListener('DOMContentLoaded', () => {
+  const card = document.querySelector('.card');
+  const demoBtn = document.createElement('button');
+  demoBtn.className = 'btn btn-secondary';
+  demoBtn.style.cssText = 'width:100%;margin-top:12px;border-color:var(--accent2);color:var(--accent2)';
+  demoBtn.textContent = '🎮 デモモードで試す（Supabase不要）';
+  demoBtn.onclick = startDemo;
+  card.appendChild(demoBtn);
+});
+</script>
+</body>
+</html>
